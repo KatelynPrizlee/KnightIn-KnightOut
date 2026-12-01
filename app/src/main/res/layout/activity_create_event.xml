@@ -30,6 +30,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
+            android:id="@+id/createEventHeading"
             android:text="Create Event"
             android:textColor="@color/app_white"
             android:textSize="21sp"

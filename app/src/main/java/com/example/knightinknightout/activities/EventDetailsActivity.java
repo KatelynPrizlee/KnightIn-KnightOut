@@ -81,6 +81,13 @@ public abstract class EventDetailsActivity extends AppCompatActivity {
         follow.setVisibility(host ? View.GONE : View.VISIBLE);
         users.isEventSaved(id).addOnSuccessListener(this, saved -> { if(g != generation) return; save.setText(saved ? "Unsave Event" : "Save Event"); save.setEnabled(true); save.setOnClickListener(v -> run(saved ? users.unsaveEvent(id) : users.saveEvent(id))); });
         if (!host) users.isFollowingHost(event.getHostUserId()).addOnSuccessListener(this, following -> { if(g != generation) return; follow.setText(following ? "Unfollow Host" : "Follow Host"); follow.setEnabled(true); follow.setOnClickListener(v -> run(following ? users.unfollowHost(event.getHostUserId()) : users.followHost(event.getHostUserId(), "Event Host"))); });
+        View edit = findViewById(R.id.detailEdit);
+        edit.setVisibility(host && active && event.getStartTime() != null && event.getStartTime().compareTo(Timestamp.now()) > 0 ? View.VISIBLE : View.GONE);
+        edit.setOnClickListener(v -> {
+            android.content.Intent intent = new android.content.Intent(this, CreateEventActivity.class);
+            intent.putExtra("editEventId", id); startActivity(intent);
+        });
+        findViewById(R.id.detailMyEvents).setOnClickListener(v -> startActivity(new android.content.Intent(this, MyEventsActivity.class)));
         if (host) {
             join.setText(active ? "Cancel Event" : "Event closed"); join.setEnabled(active);
             join.setOnClickListener(v -> new AlertDialog.Builder(this).setMessage("Cancel this event?").setNegativeButton("No",null).setPositiveButton("Cancel event",(d,w)->run(events.cancelEvent(id))).show());

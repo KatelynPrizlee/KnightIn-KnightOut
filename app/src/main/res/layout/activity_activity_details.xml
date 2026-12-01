@@ -17,6 +17,8 @@
                 <Button android:id="@+id/detailJoin" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Join" android:backgroundTint="@color/knight_yellow" android:textColor="@color/app_black" />
                 <Button android:id="@+id/detailSave" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Save Event" />
                 <Button android:id="@+id/detailFollow" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Follow Host" />
+                <Button android:id="@+id/detailEdit" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Edit Event" android:backgroundTint="@color/knight_yellow" android:textColor="@color/app_black" android:visibility="gone" />
+                <Button android:id="@+id/detailMyEvents" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="My Events" android:backgroundTint="@color/app_black" android:textColor="@color/app_white" />
                 <LinearLayout android:id="@+id/detailRequests" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
             </LinearLayout>
         </LinearLayout>

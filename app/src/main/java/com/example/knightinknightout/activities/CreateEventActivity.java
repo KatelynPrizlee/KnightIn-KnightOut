@@ -58,6 +58,7 @@ public class CreateEventActivity extends AppCompatActivity {
     private Button buttonCreateEvent;
 
     private EventRepository eventRepository;
+    private String editingId;
 
     private LocalDate selectedDate;
     private LocalTime selectedStartTime;
@@ -139,6 +140,45 @@ public class CreateEventActivity extends AppCompatActivity {
 
         buttonCreateEvent.setOnClickListener(
                 v -> createEvent());
+        editingId = getIntent().getStringExtra("editEventId");
+        if (editingId != null) loadForEditing();
+    }
+
+    private void loadForEditing() {
+        buttonCreateEvent.setEnabled(false);
+        buttonCreateEvent.setText("Loading…");
+        com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("events")
+                .document(editingId).get(com.google.firebase.firestore.Source.SERVER)
+                .addOnSuccessListener(this, doc -> {
+                    Event event = doc.toObject(Event.class);
+                    com.google.firebase.auth.FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+                    if (event == null || user == null || !user.getUid().equals(event.getHostUserId())
+                            || !Event.ACTIVE.equals(event.getStatus()) || event.getStartTime() == null
+                            || event.getEndTime() == null || event.getStartTime().compareTo(Timestamp.now()) <= 0) {
+                        showMessage("Only the host can edit an upcoming active event."); finish(); return;
+                    }
+                    boolean study = Event.KNIGHT_IN.equals(event.getEventType());
+                    checkKnightIn.setChecked(study); checkKnightOut.setChecked(!study);
+                    updateEventTypeUI(study);
+                    checkKnightIn.setEnabled(false); checkKnightOut.setEnabled(false);
+                    editEventName.setText(event.getEventName());
+                    selectedCategory = study ? "" : event.getCategory();
+                    editCourseActivity.setText(study ? event.getCourseCode() : selectedCategory);
+                    editProfessor.setText(event.getProfessorName()); editDescription.setText(event.getDescription());
+                    editLocation.setText(event.getLocation()); editGroupSize.setText(String.valueOf(event.getMaxParticipants()));
+                    editCost.setText(String.valueOf(event.getCost()));
+                    java.time.ZonedDateTime start = event.getStartTime().toDate().toInstant().atZone(CAMPUS_ZONE);
+                    java.time.ZonedDateTime end = event.getEndTime().toDate().toInstant().atZone(CAMPUS_ZONE);
+                    if (!start.toLocalDate().equals(end.toLocalDate())) { showMessage("Overnight events cannot be edited with this form."); finish(); return; }
+                    selectedDate = start.toLocalDate(); selectedStartTime = start.toLocalTime(); selectedEndTime = end.toLocalTime();
+                    editDate.setText(selectedDate.format(DATE_FORMAT)); editTime.setText(selectedStartTime.format(TIME_FORMAT));
+                    editEndTime.setText(selectedEndTime.format(TIME_FORMAT));
+                    selectPermission(Event.APPROVAL.equals(event.getJoinType()) ? checkApprovalRequired : Event.LIMITED.equals(event.getJoinType()) ? checkLimitedCapacity : checkAnyone);
+                    checkAnyone.setEnabled(false); checkLimitedCapacity.setEnabled(false); checkApprovalRequired.setEnabled(false);
+                    for (int i=0; i<spinnerVibe.getCount(); i++) if (spinnerVibe.getItemAtPosition(i).equals(event.getVibe())) spinnerVibe.setSelection(i);
+                    ((android.widget.TextView)findViewById(R.id.createEventHeading)).setText("Edit Event");
+                    buttonCreateEvent.setText("Save Changes"); buttonCreateEvent.setEnabled(true);
+                }).addOnFailureListener(this, e -> { showMessage("Unable to load event: " + e.getMessage()); finish(); });
     }
 
     // Bind XML views to Java variables
@@ -610,12 +650,12 @@ public class CreateEventActivity extends AppCompatActivity {
 
         // Prevent duplicate submissions
         buttonCreateEvent.setEnabled(false);
-        buttonCreateEvent.setText("Creating...");
+        buttonCreateEvent.setText(editingId == null ? "Creating..." : "Saving...");
 
-        eventRepository.createEvent(event)
+        (editingId == null ? eventRepository.createEvent(event) : eventRepository.editEvent(editingId, event))
                 .addOnSuccessListener(this, unused -> {
 
-                    showMessage("Event created successfully!");
+                    showMessage(editingId == null ? "Event created successfully!" : "Event updated successfully!");
 
                     finish();
 
@@ -623,7 +663,7 @@ public class CreateEventActivity extends AppCompatActivity {
                 .addOnFailureListener(this, error -> {
 
                     buttonCreateEvent.setEnabled(true);
-                    buttonCreateEvent.setText("Create Event");
+                    buttonCreateEvent.setText(editingId == null ? "Create Event" : "Save Changes");
 
                     showMessage(
                             "Unable to create event: "

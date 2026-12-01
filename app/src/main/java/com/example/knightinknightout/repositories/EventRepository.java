@@ -104,6 +104,28 @@ public class EventRepository {
         return document.set(event);
     }
 
+    // Edit only mutable fields; preserve membership and host metadata.
+    public Task<Void> editEvent(String eventId, Event event) {
+        if (auth.getCurrentUser() == null) return Tasks.forException(new IllegalStateException("Sign in first"));
+        String uid = auth.getCurrentUser().getUid();
+        DocumentReference ref = events.document(eventId);
+        return FirebaseFirestore.getInstance().runTransaction(tx -> {
+            Event old = tx.get(ref).toObject(Event.class);
+            if (old == null || !uid.equals(old.getHostUserId()) || !Event.ACTIVE.equals(old.getStatus())
+                    || old.getStartTime() == null || old.getStartTime().compareTo(Timestamp.now()) <= 0)
+                throw new IllegalStateException("Only the host can edit an upcoming active event");
+            if (event.getMaxParticipants() > 0 && event.getMaxParticipants() < old.getParticipantCount())
+                throw new IllegalArgumentException("Capacity cannot be below the current participant count");
+            java.util.Map<String,Object> fields = new java.util.HashMap<>();
+            fields.put("eventName", event.getEventName()); fields.put("courseCode", event.getCourseCode());
+            fields.put("professorName", event.getProfessorName()); fields.put("category", event.getCategory());
+            fields.put("description", event.getDescription()); fields.put("location", event.getLocation());
+            fields.put("startTime", event.getStartTime()); fields.put("endTime", event.getEndTime());
+            fields.put("maxParticipants", event.getMaxParticipants()); fields.put("cost", event.getCost()); fields.put("vibe", event.getVibe());
+            tx.update(ref, fields); return null;
+        });
+    }
+
     // GET ALL ACTIVE EVENTS
     public Task<QuerySnapshot> getAllActiveEvents() {
 

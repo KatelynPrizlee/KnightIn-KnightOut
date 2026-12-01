@@ -47,6 +47,50 @@ public abstract class EventDiscoveryActivity
     private TextView selectedCategoryView;
 
     private boolean loading = false;
+    private final java.util.Map<Integer,String> studyFilters = new java.util.HashMap<>();
+
+    private String studyValue(Event event, int id) {
+        if (id == R.id.filterCourse) return event.getCourseCode();
+        if (id == R.id.filterLocation) return event.getLocation();
+        if (id == R.id.filterVibe) return event.getVibe();
+        if (id == R.id.filterSize) {
+            int n = event.getMaxParticipants();
+            return n == 0 ? "Unlimited" : n <= 5 ? "1–5" : n <= 10 ? "6–10" : "11+";
+        }
+        if (event.getStartTime() == null) return "";
+        java.time.ZonedDateTime date = event.getStartTime().toDate().toInstant().atZone(java.time.ZoneId.of("America/New_York"));
+        if (id == R.id.filterDate) return date.toLocalDate().toString();
+        int h = date.getHour();
+        return h < 12 ? "Morning" : h < 17 ? "Afternoon" : "Evening";
+    }
+
+    private void bindStudyFilter(int id, String title) {
+        TextView view = findViewById(id);
+        view.setOnClickListener(v -> {
+            java.util.Set<String> values = new java.util.TreeSet<>();
+            for (Event e : allEvents) {
+                if (e.getEndTime() == null || e.getEndTime().compareTo(Timestamp.now()) <= 0) continue;
+                String value = studyValue(e, id);
+                if (value != null && !value.trim().isEmpty()) values.add(value);
+            }
+            java.util.List<String> options = new java.util.ArrayList<>();
+            options.add("Any"); options.addAll(values);
+            new android.app.AlertDialog.Builder(this).setTitle(title)
+                .setItems(options.toArray(new String[0]), (d, which) -> {
+                    if (which == 0) studyFilters.remove(id); else studyFilters.put(id, options.get(which));
+                    view.setText(which == 0 ? title + " ▼" : options.get(which));
+                    view.setBackgroundResource(which == 0 ? R.drawable.bg_filter : R.drawable.bg_search_button);
+                    view.setTextColor(getColor(which == 0 ? R.color.app_white : R.color.app_dark_text));
+                    if (!loading) applyFilters();
+                }).show();
+        });
+    }
+
+    private boolean matchesStudyFilters(Event event) {
+        for (java.util.Map.Entry<Integer,String> entry : studyFilters.entrySet())
+            if (!entry.getValue().equals(studyValue(event, entry.getKey()))) return false;
+        return true;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,7 +100,7 @@ public abstract class EventDiscoveryActivity
         EdgeToEdge.enable(this);
 
         setContentView(getLayoutId());
-        BottomNavHelper.setup(this, R.id.navHome);
+        BottomNavHelper.setup(this, -1);
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (v, insets) -> {
@@ -98,6 +142,13 @@ public abstract class EventDiscoveryActivity
         if (Event.KNIGHT_OUT.equals(getEventType())) {
 
             setupCategoryFilters();
+        } else {
+            bindStudyFilter(R.id.filterCourse, "Course");
+            bindStudyFilter(R.id.filterTime, "Time");
+            bindStudyFilter(R.id.filterLocation, "Location");
+            bindStudyFilter(R.id.filterDate, "Date");
+            bindStudyFilter(R.id.filterVibe, "Study Vibe");
+            bindStudyFilter(R.id.filterSize, "Size");
         }
     }
 
@@ -205,6 +256,8 @@ public abstract class EventDiscoveryActivity
 
                 continue;
             }
+
+            if (!matchesStudyFilters(event)) continue;
 
             String searchableText =
                     normalize(event.getEventName()) + " "

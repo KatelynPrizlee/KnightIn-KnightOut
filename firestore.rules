@@ -112,6 +112,36 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data)
           .affectedKeys().hasOnly(['status']);
 
+      // Host edits of upcoming events only; membership metadata is immutable here.
+      allow update: if signedIn()
+        && resource.data.hostUserId == request.auth.uid
+        && resource.data.status == 'ACTIVE'
+        && resource.data.startTime > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'eventName', 'courseCode', 'professorName', 'category', 'description',
+          'location', 'startTime', 'endTime', 'maxParticipants', 'cost', 'vibe'
+        ])
+        && request.resource.data.eventName is string
+        && request.resource.data.eventName.size() > 0
+        && request.resource.data.courseCode is string
+        && request.resource.data.professorName is string
+        && request.resource.data.category is string
+        && request.resource.data.description is string
+        && request.resource.data.location is string
+        && request.resource.data.location.size() > 0
+        && request.resource.data.vibe is string
+        && request.resource.data.startTime is timestamp
+        && request.resource.data.endTime is timestamp
+        && request.resource.data.startTime > request.time
+        && request.resource.data.endTime > request.resource.data.startTime
+        && request.resource.data.maxParticipants is int
+        && request.resource.data.maxParticipants >= 0
+        && (request.resource.data.maxParticipants == 0
+            || request.resource.data.maxParticipants >= resource.data.participantCount)
+        && (resource.data.joinType != 'LIMITED' || request.resource.data.maxParticipants > 0)
+        && request.resource.data.cost is number
+        && request.resource.data.cost >= 0;
+
       allow update: if validCounterUpdate(eventId);
       allow delete: if false;
     }
