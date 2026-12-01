@@ -1,0 +1,249 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn()
+        && request.auth.uid == userId;
+    }
+
+    // Membership changes and the parent counter must commit together.
+    function eventPath(eventId) {
+      return /databases/$(database)/documents/events/$(eventId);
+    }
+    function memberPath(eventId, uid) {
+      return /databases/$(database)/documents/events/$(eventId)/participants/$(uid);
+    }
+    function hostOf(eventId) {
+      return signedIn() && get(eventPath(eventId)).data.hostUserId == request.auth.uid;
+    }
+    function openEvent(data) {
+      return data.status == 'ACTIVE' && data.endTime > request.time;
+    }
+    function hasRoom(data) {
+      return data.maxParticipants == 0 || data.participantCount < data.maxParticipants;
+    }
+    function countChange(eventId, uid, delta) {
+      let before = get(eventPath(eventId)).data;
+      let after = getAfter(eventPath(eventId)).data;
+      return after.lastParticipantUid == uid
+        && after.participantCount == before.participantCount + delta;
+    }
+    function validCounterUpdate(eventId) {
+      let uid = request.resource.data.lastParticipantUid;
+      let path = memberPath(eventId, uid);
+      let before = resource.data;
+      let after = request.resource.data;
+      return signedIn() && uid is string && uid != before.hostUserId
+        && after.diff(before).affectedKeys().hasOnly(['participantCount', 'lastParticipantUid'])
+        && after.participantCount is int && after.participantCount >= 0
+        && (
+          (after.participantCount == before.participantCount + 1
+            && openEvent(before) && hasRoom(before)
+            && existsAfter(path) && getAfter(path).data.status == 'JOINED'
+            && ((!exists(path) && request.auth.uid == uid && before.joinType in ['OPEN', 'LIMITED'])
+                || (exists(path) && get(path).data.status == 'PENDING'
+                    && request.auth.uid == before.hostUserId && before.joinType == 'APPROVAL')))
+          || (after.participantCount == before.participantCount - 1
+              && request.auth.uid == uid && exists(path)
+              && get(path).data.status == 'JOINED' && !existsAfter(path))
+        );
+    }
+
+    function verifiedUcf() {
+      return signedIn() && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.lower().matches('[^@]+@(ucf[.]edu|knights[.]ucf[.]edu)');
+    }
+
+    match /publicProfiles/{userId} {
+      allow read: if signedIn();
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasAll(['uid', 'displayName', 'username'])
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'username'])
+        && request.resource.data.uid == userId
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 160
+        && request.resource.data.username is string
+        && request.resource.data.username.size() <= 80;
+      allow delete: if false;
+    }
+
+    // USER PROFILES
+    match /users/{userId} {
+
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.get('ucfVerified', false) is bool
+        && (request.resource.data.get('ucfVerified', false) == false || verifiedUcf());
+
+      allow update: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['ucfVerified'])
+            || (request.resource.data.get('ucfVerified', false) is bool
+                && (request.resource.data.get('ucfVerified', false) == false || verifiedUcf())));
+
+      allow delete: if false;
+    }
+
+    // EVENTS
+    match /events/{eventId} {
+
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.eventId == eventId
+        && request.resource.data.hostUserId
+          == request.auth.uid
+        && request.resource.data.eventName is string
+        && request.resource.data.eventName.size() > 0
+        && request.resource.data.location is string
+        && request.resource.data.location.size() > 0
+        && request.resource.data.eventType in [
+          'KNIGHT_IN', 'KNIGHT_OUT'
+        ]
+        && request.resource.data.joinType in [
+          'OPEN', 'LIMITED', 'APPROVAL'
+        ]
+        && request.resource.data.status == 'ACTIVE'
+        && request.resource.data.participantCount == 0
+        && request.resource.data.maxParticipants is int
+        && request.resource.data.maxParticipants >= 0
+        && (
+          request.resource.data.joinType != 'LIMITED'
+          || request.resource.data.maxParticipants > 0
+        )
+        && request.resource.data.cost is number
+        && request.resource.data.cost >= 0
+        && request.resource.data.startTime is timestamp
+        && request.resource.data.endTime is timestamp
+        && request.resource.data.startTime > request.time
+        && request.resource.data.endTime
+          > request.resource.data.startTime;
+
+      // Hosts may cancel their own active events.
+      allow update: if signedIn()
+        && resource.data.hostUserId == request.auth.uid
+        && resource.data.status == 'ACTIVE'
+        && request.resource.data.status == 'CANCELLED'
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['status']);
+
+      // Host edits of upcoming events only; membership metadata is immutable here.
+      allow update: if signedIn()
+        && resource.data.hostUserId == request.auth.uid
+        && resource.data.status == 'ACTIVE'
+        && resource.data.startTime > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'eventName', 'courseCode', 'professorName', 'category', 'description',
+          'location', 'startTime', 'endTime', 'maxParticipants', 'cost', 'vibe'
+        ])
+        && request.resource.data.eventName is string
+        && request.resource.data.eventName.size() > 0
+        && request.resource.data.courseCode is string
+        && request.resource.data.professorName is string
+        && request.resource.data.category is string
+        && request.resource.data.description is string
+        && request.resource.data.location is string
+        && request.resource.data.location.size() > 0
+        && request.resource.data.vibe is string
+        && request.resource.data.startTime is timestamp
+        && request.resource.data.endTime is timestamp
+        && request.resource.data.startTime > request.time
+        && request.resource.data.endTime > request.resource.data.startTime
+        && request.resource.data.maxParticipants is int
+        && request.resource.data.maxParticipants >= 0
+        && (request.resource.data.maxParticipants == 0
+            || request.resource.data.maxParticipants >= resource.data.participantCount)
+        && (resource.data.joinType != 'LIMITED' || request.resource.data.maxParticipants > 0)
+        && request.resource.data.cost is number
+        && request.resource.data.cost >= 0;
+
+      allow update: if validCounterUpdate(eventId);
+      allow delete: if false;
+    }
+
+    // PARTICIPANTS
+    match /events/{eventId}/participants/{uid} {
+      allow get: if isOwner(uid) || hostOf(eventId);
+      allow list: if hostOf(eventId);
+
+      allow create: if isOwner(uid)
+        && uid != get(eventPath(eventId)).data.hostUserId
+        && openEvent(get(eventPath(eventId)).data)
+        && request.resource.data.keys().hasOnly(['uid', 'status'])
+        && request.resource.data.uid == uid
+        && (
+          (get(eventPath(eventId)).data.joinType == 'APPROVAL'
+            && request.resource.data.status == 'PENDING')
+          || (get(eventPath(eventId)).data.joinType in ['OPEN', 'LIMITED']
+            && request.resource.data.status == 'JOINED'
+            && hasRoom(get(eventPath(eventId)).data)
+            && countChange(eventId, uid, 1))
+        );
+
+      allow update: if hostOf(eventId)
+        && resource.data.status == 'PENDING'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && get(eventPath(eventId)).data.joinType == 'APPROVAL'
+        && (
+          request.resource.data.status == 'REJECTED'
+          || (request.resource.data.status == 'JOINED'
+            && openEvent(get(eventPath(eventId)).data)
+            && hasRoom(get(eventPath(eventId)).data)
+            && countChange(eventId, uid, 1))
+        );
+
+      allow delete: if isOwner(uid)
+        && (resource.data.status in ['PENDING', 'REJECTED']
+            || (resource.data.status == 'JOINED' && countChange(eventId, uid, -1)));
+    }
+
+    // SAVED EVENTS
+    match /users/{userId}/savedEvents/{eventId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.eventId == eventId;
+    }
+
+    // FOLLOWED HOSTS
+    match /users/{userId}/following/{hostUid} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && hostUid != userId
+        && request.resource.data.hostUid == hostUid;
+    }
+
+    // USER PREFERENCES
+    match /users/{userId}/settings/preferences {
+      allow read, write: if isOwner(userId);
+    }
+
+    // BLOCKED USERS
+    match /users/{userId}/blockedUsers/{blockId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // USER REPORTS
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.reportId == reportId
+        && request.resource.data.status == 'OPEN';
+      allow read, update, delete: if false;
+    }
+
+    // DENY EVERYTHING NOT EXPLICITLY ALLOWED
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

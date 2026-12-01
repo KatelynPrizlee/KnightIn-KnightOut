@@ -3,26 +3,29 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/app_gray">
+    android:background="@color/app_gray"
+    android:orientation="vertical">
 
     <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="60dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
         android:background="@color/app_black"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingHorizontal="16dp">
 
         <TextView
+            android:id="@+id/btnBack"
             android:layout_width="48dp"
             android:layout_height="match_parent"
+            android:clickable="true"
+            android:contentDescription="Back"
+            android:focusable="true"
             android:gravity="center_vertical"
             android:text="←"
             android:textColor="@color/knight_yellow"
-            android:textSize="32sp"
-            android:contentDescription="Back" />
+            android:textSize="32sp" />
 
         <TextView
             android:layout_width="0dp"
@@ -43,7 +46,8 @@
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -60,149 +64,36 @@
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
-            <!-- Alex's Event -->
-            <TextView
-                android:layout_width="match_parent"
+            <ProgressBar
+                android:id="@+id/progressBar"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="From: Alex"
-                android:textColor="@color/app_white"
-                android:textSize="16sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_event_card"
-                android:padding="14dp">
-
-                <!-- CAP 4463 Title and Bookmark -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="CAP 4463 - Exam 2 Review"
-                        android:textColor="@color/app_dark_text"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <ImageView
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
-                        android:src="@drawable/ic_nav_saved"
-                        android:tint="#777777"
-                        android:contentDescription="Save CAP 4463 Exam Review" />
-
-                </LinearLayout>
-
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Prof. Ahmed"
-                    android:textColor="@color/app_dark_text"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="👥 4/6    📚 Discussion"
-                    android:textColor="@color/app_dark_text"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:text="📍 Library  •  6:00 PM"
-                    android:textColor="@color/app_dark_text"
-                    android:textSize="15sp" />
-
-            </LinearLayout>
-
-            <!-- Jessica's Event -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_gravity="center"
                 android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"
-                android:text="From: Jessica"
-                android:textColor="@color/app_white"
-                android:textSize="16sp" />
+                android:indeterminateTint="@color/knight_yellow"
+                android:visibility="gone" />
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/tvEmptyState"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_event_card"
-                android:padding="14dp">
+                android:layout_marginTop="28dp"
+                android:gravity="center"
+                android:text="You aren't following anyone yet."
+                android:textColor="@color/app_white"
+                android:textSize="16sp"
+                android:visibility="gone" />
 
-                <!-- Speed Friending Title and Bookmark -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Speed Friending"
-                        android:textColor="@color/app_dark_text"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <ImageView
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
-                        android:src="@drawable/ic_nav_saved"
-                        android:tint="#777777"
-                        android:contentDescription="Save Speed Friending" />
-
-                </LinearLayout>
-
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="$ Free"
-                    android:textColor="@color/app_dark_text"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="👥 2/6    🎉 Social"
-                    android:textColor="@color/app_dark_text"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:text="📍 Reflection Pond  •  4:00 PM"
-                    android:textColor="@color/app_dark_text"
-                    android:textSize="15sp" />
-
-            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/followingEventsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
 
         </LinearLayout>
     </ScrollView>
 
-
     <!-- Reusable Bottom Navigation -->
     <include layout="@layout/layout_bottom_navigation" />
-
 
 </LinearLayout>

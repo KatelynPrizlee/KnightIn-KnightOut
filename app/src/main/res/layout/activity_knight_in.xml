@@ -16,6 +16,7 @@
         android:paddingHorizontal="16dp">
 
         <TextView
+            android:id="@+id/btnBack"
             android:layout_width="48dp"
             android:layout_height="match_parent"
             android:gravity="center_vertical"
@@ -56,6 +57,7 @@
 
             <!-- Search Field -->
             <EditText
+                android:id="@+id/editSearchEvents"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
                 android:background="@color/app_white"
@@ -76,6 +78,7 @@
                 android:layout_marginTop="14dp">
 
                 <TextView
+                    android:id="@+id/filterCourse"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
@@ -87,6 +90,7 @@
                     android:textSize="15sp"/>
 
                 <TextView
+                    android:id="@+id/filterTime"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
@@ -106,6 +110,7 @@
                 android:layout_marginTop="10dp">
 
                 <TextView
+                    android:id="@+id/filterLocation"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
@@ -117,6 +122,7 @@
                     android:textSize="15sp"/>
 
                 <TextView
+                    android:id="@+id/filterDate"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
@@ -136,6 +142,7 @@
                 android:layout_marginTop="10dp">
 
                 <TextView
+                    android:id="@+id/filterVibe"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
@@ -147,6 +154,7 @@
                     android:textSize="15sp"/>
 
                 <TextView
+                    android:id="@+id/filterSize"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
@@ -160,6 +168,7 @@
 
             <!-- Search Button -->
             <TextView
+                android:id="@+id/btnSearchEvents"
                 android:layout_width="150dp"
                 android:layout_height="44dp"
                 android:layout_gravity="center"
@@ -182,116 +191,23 @@
                 android:textSize="20sp"
                 android:textStyle="bold"/>
 
-            <!-- Study Session Card 1 -->
-            <LinearLayout
+            <!-- Event loading and empty state -->
+            <TextView
+                android:id="@+id/tvEventListStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_event_card"
-                android:padding="14dp">
+                android:gravity="center"
+                android:padding="16dp"
+                android:text="Loading events..."
+                android:textColor="@color/app_white"
+                android:textSize="16sp" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="CAP 4463 - Exam 2 Review"
-                        android:textColor="@color/app_dark_text"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <ImageView
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
-                        android:src="@drawable/ic_nav_saved"
-                        android:tint="#777777"
-                        android:contentDescription="Save study session" />
-
-                </LinearLayout>
-
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Prof. Ahmed"
-                    android:textColor="@color/app_dark_text"
-                    android:textSize="15sp"/>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp"
-                    android:text="👥 4/6    📚 Discussion"
-                    android:textColor="@color/app_dark_text"
-                    android:textSize="15sp"/>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:text="📍 Library  •  6:00 PM"
-                    android:textColor="@color/app_dark_text"
-                    android:textSize="15sp"/>
-
-            </LinearLayout>
-
-            <!-- Study Session Card 2 -->
-            <LinearLayout
+            <!-- Dynamic events from Firestore -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerEvents"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="vertical"
-                android:background="@drawable/bg_event_card"
-                android:padding="14dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="MAC 2312 - HW Session"
-                        android:textColor="@color/app_dark_text"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <ImageView
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
-                        android:src="@drawable/ic_nav_saved"
-                        android:tint="#777777"
-                        android:contentDescription="Save study session" />
-
-                </LinearLayout>
-
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp"
-                    android:text="👥 3/5    📚 Collaborative"
-                    android:textColor="@color/app_dark_text"
-                    android:textSize="15sp"/>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:text="📍 Student Union  •  4:30 PM"
-                    android:textColor="@color/app_dark_text"
-                    android:textSize="15sp"/>
-
-            </LinearLayout>
+                android:nestedScrollingEnabled="false" />
 
         </LinearLayout>
     </ScrollView>

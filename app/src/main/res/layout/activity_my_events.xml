@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/app_gray">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:background="@color/app_black" android:gravity="center_vertical">
+        <TextView android:id="@+id/myBack" android:layout_width="56dp" android:layout_height="match_parent" android:gravity="center" android:text="←" android:textSize="24sp" android:textColor="@color/knight_yellow" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="My Events" android:textStyle="bold" android:textSize="18sp" android:textColor="@color/app_white" />
+        <Space android:layout_width="56dp" android:layout_height="1dp" />
+    </LinearLayout>
+    <RadioGroup android:id="@+id/myTabs" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:checkedButton="@+id/myHosted" android:padding="8dp">
+        <RadioButton android:id="@+id/myHosted" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Hosted" android:textColor="@color/app_white" android:buttonTint="@color/knight_yellow" />
+        <RadioButton android:id="@+id/myJoined" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Joined" android:textColor="@color/app_white" android:buttonTint="@color/knight_yellow" />
+        <RadioButton android:id="@+id/myPending" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Pending" android:textColor="@color/app_white" android:buttonTint="@color/knight_yellow" />
+    </RadioGroup>
+    <TextView android:id="@+id/myStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:padding="10dp" android:textColor="@color/app_white" />
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/myList" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:padding="12dp" />
+    <include layout="@layout/layout_bottom_navigation" />
+</LinearLayout>
