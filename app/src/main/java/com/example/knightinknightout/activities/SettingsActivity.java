@@ -223,8 +223,8 @@ public class SettingsActivity extends AppCompatActivity {
     private void showBlockedUsersListDialog(List<DocumentSnapshot> blockedDocs) {
         if (blockedDocs == null || blockedDocs.isEmpty()) {
             new AlertDialog.Builder(this)
-                    .setTitle("Blocked Users (Saved List)")
-                    .setMessage("You haven't blocked any users. Note: blocking saves to your account; event feed filtering is not active yet.")
+                    .setTitle("Blocked Users")
+                    .setMessage("You haven't blocked any users. Blocking hides events from blocked hosts in Home, Knight-In, Knight-Out and Following. Previously saved or joined events may still be accessible.")
                     .setPositiveButton("Block a User", (dialog, which) -> showBlockUserInputDialog())
                     .setNegativeButton("Close", null)
                     .show();
@@ -244,7 +244,7 @@ public class SettingsActivity extends AppCompatActivity {
         }
 
         new AlertDialog.Builder(this)
-                .setTitle("Blocked Users (Saved List)")
+                .setTitle("Blocked Users")
                 .setItems(items, (dialog, which) -> {
                     DocumentSnapshot target = blockedDocs.get(which);
                     String identifier = target.getString("blockedIdentifier");

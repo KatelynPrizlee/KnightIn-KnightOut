@@ -162,36 +162,69 @@ public class UserRepository {
     /*
      * Reloads the Firebase Auth user and, if their UCF email is verified, persists ucfVerified = true
      */
+
     public Task<Boolean> refreshUcfVerificationStatus() {
         FirebaseUser currentUser = auth.getCurrentUser();
+
         if (currentUser == null) {
             return Tasks.forResult(false);
         }
+
         return currentUser.reload().continueWithTask(reloadTask -> {
+
             if (!reloadTask.isSuccessful()) {
                 Exception e = reloadTask.getException();
-                return Tasks.forException(e != null ? e : new IllegalStateException("Could not refresh verification status."));
+
+                return Tasks.forException(e != null
+                        ? e
+                        : new IllegalStateException(
+                        "Could not refresh verification status."));
             }
-            boolean verified = currentUser.isEmailVerified() && isUcfEmail(currentUser.getEmail());
+
+            boolean verified = currentUser.isEmailVerified()
+                    && isUcfEmail(currentUser.getEmail());
+
             if (!verified) {
                 return Tasks.forResult(false);
             }
-            Map<String, Object> updates = new HashMap<>();
-            updates.put("uid", currentUser.getUid());
-            updates.put("ucfVerified", true);
-            return users.document(currentUser.getUid())
-                    .update(updates)
-                    .continueWith(updateTask -> {
-                        if (!updateTask.isSuccessful()) {
-                            Exception e = updateTask.getException();
-                            throw e != null
+
+            // Refresh authentication claims before writing to Firestore.
+            return currentUser.getIdToken(true)
+                    .continueWithTask(tokenTask -> {
+
+                        if (!tokenTask.isSuccessful()) {
+                            Exception e = tokenTask.getException();
+
+                            return Tasks.forException(e != null
                                     ? e
-                                    : new IllegalStateException("Failed to update verification status in Firestore.");
+                                    : new IllegalStateException(
+                                    "Could not refresh authentication token."));
                         }
-                        return true;
+
+                        Map<String, Object> updates = new HashMap<>();
+
+                        updates.put("uid", currentUser.getUid());
+                        updates.put("ucfVerified", true);
+
+                        return users.document(currentUser.getUid())
+                                .update(updates)
+                                .continueWith(updateTask -> {
+
+                                    if (!updateTask.isSuccessful()) {
+                                        Exception e = updateTask.getException();
+
+                                        throw e != null
+                                                ? e
+                                                : new IllegalStateException(
+                                                "Failed to update verification status in Firestore.");
+                                    }
+
+                                    return true;
+                                });
                     });
         });
     }
+
 
     /*
      * Fetches a user profile document by UID from Firestore
