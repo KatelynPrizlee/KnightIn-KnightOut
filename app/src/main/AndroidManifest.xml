@@ -15,6 +15,15 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.KnightInKnightOut">
         <activity
+            android:name=".activities.KnightInActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".activities.KnightOutActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".activities.CreateEventActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
