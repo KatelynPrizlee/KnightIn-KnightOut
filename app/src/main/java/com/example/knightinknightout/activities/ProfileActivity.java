@@ -23,7 +23,8 @@ import com.example.knightinknightout.utils.BottomNavHelper;
 import java.util.List;
 
 /**
- * Displays the authenticated user's profile information and provides access to editing, settings, and logout.
+ * Displays the authenticated user's profile information, UCF verification status,
+ * live hosted event count, and actions for editing, settings, and logout
  */
 public class ProfileActivity extends AppCompatActivity {
 
@@ -32,6 +33,7 @@ public class ProfileActivity extends AppCompatActivity {
     private TextView tvDisplayName;
     private TextView tvUsername;
     private TextView tvVerificationStatus;
+    private Button btnVerifyUcf;
     private TextView tvMajor;
     private TextView tvYear;
     private TextView tvInterests;
@@ -62,6 +64,7 @@ public class ProfileActivity extends AppCompatActivity {
         tvDisplayName = findViewById(R.id.tvDisplayName);
         tvUsername = findViewById(R.id.tvUsername);
         tvVerificationStatus = findViewById(R.id.tvVerificationStatus);
+        btnVerifyUcf = findViewById(R.id.btnVerifyUcf);
         tvMajor = findViewById(R.id.tvMajor);
         tvYear = findViewById(R.id.tvYear);
         tvInterests = findViewById(R.id.tvInterests);
@@ -78,6 +81,7 @@ public class ProfileActivity extends AppCompatActivity {
                 startActivity(new Intent(ProfileActivity.this, SettingsActivity.class)));
         btnEditProfile.setOnClickListener(v ->
                 startActivity(new Intent(ProfileActivity.this, EditProfileActivity.class)));
+        btnVerifyUcf.setOnClickListener(v -> sendVerificationEmail());
         btnLogout.setOnClickListener(v -> {
             userRepository.logout();
             redirectToLogin();
@@ -91,11 +95,19 @@ public class ProfileActivity extends AppCompatActivity {
             redirectToLogin();
             return;
         }
-        loadUserProfile();
+        refreshAndLoadProfile();
+    }
+
+    private void refreshAndLoadProfile() {
+        progressBar.setVisibility(View.VISIBLE);
+        userRepository.refreshUcfVerificationStatus()
+                .addOnCompleteListener(task -> {
+                    loadUserProfile();
+                    loadHostedEventCount();
+                });
     }
 
     private void loadUserProfile() {
-        progressBar.setVisibility(View.VISIBLE);
         userRepository.getCurrentUserProfile()
                 .addOnSuccessListener(user -> {
                     progressBar.setVisibility(View.GONE);
@@ -114,6 +126,15 @@ public class ProfileActivity extends AppCompatActivity {
                 });
     }
 
+    private void loadHostedEventCount() {
+        String uid = userRepository.getCurrentUid();
+        if (uid == null) {
+            return;
+        }
+        userRepository.getHostedEventCount(uid)
+                .addOnSuccessListener(count -> updateHostedCountText(count != null ? count : 0));
+    }
+
     private void bindUser(User user) {
         String fullName = user.getFullName();
         tvDisplayName.setText(!fullName.isEmpty() ? fullName : "Knight");
@@ -121,7 +142,16 @@ public class ProfileActivity extends AppCompatActivity {
         String username = user.getUsername();
         tvUsername.setText(username != null && !username.trim().isEmpty() ? "@" + username.trim() : "");
 
-        tvVerificationStatus.setText(user.isUcfVerified() ? "UCF Verified ✔" : "Not UCF Verified");
+        if (user.isUcfVerified()) {
+            tvVerificationStatus.setText("UCF Verified ✔");
+            btnVerifyUcf.setVisibility(View.GONE);
+        } else if (UserRepository.isUcfEmail(user.getEmail())) {
+            tvVerificationStatus.setText("UCF Email Not Verified Yet");
+            btnVerifyUcf.setVisibility(View.VISIBLE);
+        } else {
+            tvVerificationStatus.setText("Standard Account (UCF email needed for badge)");
+            btnVerifyUcf.setVisibility(View.GONE);
+        }
 
         String major = user.getMajor();
         tvMajor.setText("Major: " + (major != null && !major.trim().isEmpty() ? major.trim() : "Not set"));
@@ -139,8 +169,28 @@ public class ProfileActivity extends AppCompatActivity {
                 ? socialStyle.trim()
                 : "Not set");
 
-        int hosted = user.getHostedCount();
+        updateHostedCountText(user.getHostedCount());
+    }
+
+    private void updateHostedCountText(int hosted) {
         tvHostedCount.setText("Hosted: " + hosted + (hosted == 1 ? " Event" : " Events"));
+    }
+
+    private void sendVerificationEmail() {
+        btnVerifyUcf.setEnabled(false);
+        userRepository.sendEmailVerification()
+                .addOnSuccessListener(unused -> {
+                    btnVerifyUcf.setEnabled(true);
+                    Toast.makeText(this,
+                            "Verification email sent! Open the link in your UCF inbox, then return here.",
+                            Toast.LENGTH_LONG).show();
+                })
+                .addOnFailureListener(e -> {
+                    btnVerifyUcf.setEnabled(true);
+                    Toast.makeText(this,
+                            e.getLocalizedMessage() != null ? e.getLocalizedMessage() : "Could not send verification email.",
+                            Toast.LENGTH_LONG).show();
+                });
     }
 
     private void redirectToLogin() {

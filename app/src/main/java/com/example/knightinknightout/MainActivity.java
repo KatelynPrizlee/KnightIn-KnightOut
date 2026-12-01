@@ -45,9 +45,7 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean redirectToLoginIfSignedOut() {
         if (!userRepository.isSignedIn()) {
-            Intent intent = new Intent(MainActivity.this, LoginActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
+            startActivity(new Intent(MainActivity.this, LoginActivity.class));
             finish();
             return true;
         }
