@@ -112,12 +112,13 @@ public class UserRepository {
                     }
 
                     String uid = firebaseUser.getUid();
+                    // Keep email private in Firebase Auth rather than persisting it in Firestore user docs.
                     User newUser = new User(
                             uid,
                             cleanFirst,
                             cleanLast,
                             cleanUsername,
-                            cleanEmail,
+                            "",
                             Timestamp.now()
                     );
 
@@ -301,9 +302,28 @@ public class UserRepository {
                         && task.getResult().exists());
     }
 
-    /*
-     * Returns all saved event snapshots for the current user by fetching referenced event documents
-     */
+    public Task<java.util.Set<String>> getSavedEventIds() {
+        String uid = getCurrentUid();
+        if (uid == null) {
+            return Tasks.forResult(new java.util.HashSet<>());
+        }
+        return users.document(uid)
+                .collection(SUBCOLLECTION_SAVED_EVENTS)
+                .get()
+                .continueWith(task -> {
+                    java.util.Set<String> ids = new java.util.HashSet<>();
+                    if (!task.isSuccessful() || task.getResult() == null) {
+                        return ids;
+                    }
+                    for (DocumentSnapshot doc : task.getResult().getDocuments()) {
+                        String eventId = doc.getString("eventId");
+                        ids.add(eventId != null && !eventId.trim().isEmpty() ? eventId : doc.getId());
+                    }
+                    return ids;
+                });
+    }
+
+
     public Task<List<DocumentSnapshot>> getSavedEvents() {
         String uid = getCurrentUid();
         if (uid == null) {
@@ -349,9 +369,7 @@ public class UserRepository {
                 });
     }
 
-    /*
-     * Follows a host under users/{uid}/following/{hostUid}
-     */
+
     public Task<Void> followHost(String hostUid, String hostName) {
         String uid = getCurrentUid();
         if (uid == null) {
@@ -373,9 +391,6 @@ public class UserRepository {
                 .set(data);
     }
 
-    /*
-     * Unfollows a host by removing users/{uid}/following/{hostUid}
-     */
     public Task<Void> unfollowHost(String hostUid) {
         String uid = getCurrentUid();
         if (uid == null) {
@@ -390,9 +405,7 @@ public class UserRepository {
                 .delete();
     }
 
-    /*
-     * Checks whether the current user follows a given host
-     */
+    
     public Task<Boolean> isFollowingHost(String hostUid) {
         String uid = getCurrentUid();
         if (uid == null || hostUid == null || hostUid.trim().isEmpty()) {
@@ -407,10 +420,7 @@ public class UserRepository {
                         && task.getResult().exists());
     }
 
-    /*
-     * Loads active events hosted by users the current user follows
-     * Each entry in the returned list holds the follow metadata and the corresponding event snapshots
-     */
+    
     public Task<List<DocumentSnapshot>> getFollowingFeedEvents() {
         String uid = getCurrentUid();
         if (uid == null) {
@@ -457,9 +467,7 @@ public class UserRepository {
                 });
     }
 
-    /*
-     * Returns raw following documents ({hostUid}, {hostName}) for display in the Following header/filter
-     */
+    
     public Task<List<DocumentSnapshot>> getFollowedHosts() {
         String uid = getCurrentUid();
         if (uid == null) {
@@ -478,9 +486,7 @@ public class UserRepository {
                 });
     }
 
-    /*
-     * Loads the signed-in user's preferences document from users/{uid}/settings/preferences
-     */
+   
     public Task<Map<String, Object>> getUserSettings() {
         String uid = getCurrentUid();
         if (uid == null) {
@@ -503,9 +509,7 @@ public class UserRepository {
                 });
     }
 
-    /*
-     * Saves notification and privacy preferences under users/{uid}/settings/preferences
-     */
+    
     public Task<Void> saveUserSettings(Map<String, Object> settings) {
         String uid = getCurrentUid();
         if (uid == null) {
@@ -519,9 +523,7 @@ public class UserRepository {
                 .set(payload);
     }
 
-    /*
-     * Loads the user's blocked users list from users/{uid}/blockedUsers
-     */
+    
     public Task<List<DocumentSnapshot>> getBlockedUsers() {
         String uid = getCurrentUid();
         if (uid == null) {
@@ -540,9 +542,7 @@ public class UserRepository {
                 });
     }
 
-    /*
-     * Blocks a user by username or UID under users/{uid}/blockedUsers/{blockKey}
-     */
+    
     public Task<Void> blockUser(String identifier, String reason) {
         String uid = getCurrentUid();
         if (uid == null) {
@@ -563,9 +563,7 @@ public class UserRepository {
                 .set(data);
     }
 
-    /*
-     * Unblocks a previously blocked user entry
-     */
+    
     public Task<Void> unblockUser(String blockDocId) {
         String uid = getCurrentUid();
         if (uid == null) {
@@ -580,9 +578,6 @@ public class UserRepository {
                 .delete();
     }
 
-    /*
-     * Submits a user safety report to the top-level reports collection
-     */
     public Task<Void> submitUserReport(String reportedIdentifier, String reason, String details) {
         String uid = getCurrentUid();
         if (uid == null) {
@@ -609,9 +604,7 @@ public class UserRepository {
         return reportRef.set(data);
     }
 
-    /*
-     * Re-authenticates with the user's current password, deletes their Firestore profile data and deletes their Firebase Authentication account
-     */
+    
     public Task<Void> deleteCurrentAccount(String currentPassword) {
         FirebaseUser currentUser = auth.getCurrentUser();
         if (currentUser == null || currentUser.getEmail() == null) {
