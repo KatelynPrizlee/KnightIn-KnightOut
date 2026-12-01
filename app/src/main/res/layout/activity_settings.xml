@@ -16,8 +16,11 @@
         android:paddingHorizontal="16dp">
 
         <TextView
+            android:id="@+id/btnBack"
             android:layout_width="48dp"
             android:layout_height="match_parent"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center_vertical"
             android:text="←"
             android:textColor="@color/knight_yellow"
@@ -64,9 +67,12 @@
                 android:layout_marginBottom="8dp"/>
 
             <TextView
+                android:id="@+id/btnPrivacyPreferences"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
                 android:background="@drawable/bg_event_card"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="14dp"
                 android:text="Manage Privacy Preferences  ›"
@@ -150,9 +156,12 @@
                 android:textStyle="bold"/>
 
             <TextView
+                android:id="@+id/btnBlockedUsers"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
                 android:background="@drawable/bg_event_card"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="14dp"
                 android:text="View Blocked Users  ›"
@@ -182,6 +191,15 @@
                 android:textColor="@color/app_white"
                 android:textSize="15sp"
                 android:textAllCaps="false"/>
+
+            <ProgressBar
+                android:id="@+id/progressBar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginTop="16dp"
+                android:indeterminateTint="@color/knight_yellow"
+                android:visibility="gone" />
 
             <!-- Save Changes -->
             <Button
