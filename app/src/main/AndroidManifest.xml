@@ -77,6 +77,8 @@
 
         </activity>
 
+        <activity android:name=".activities.StudyDetailsActivity" android:exported="false" />
+        <activity android:name=".activities.ActivityDetailsActivity" android:exported="false" />
     </application>
 
 </manifest>

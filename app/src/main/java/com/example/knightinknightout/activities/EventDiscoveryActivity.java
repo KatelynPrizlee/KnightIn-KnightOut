@@ -18,6 +18,7 @@ import com.example.knightinknightout.R;
 import com.example.knightinknightout.adapters.EventAdapter;
 import com.example.knightinknightout.models.Event;
 import com.example.knightinknightout.repositories.EventRepository;
+import com.example.knightinknightout.utils.BottomNavHelper;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentSnapshot;
 
@@ -55,6 +56,7 @@ public abstract class EventDiscoveryActivity
         EdgeToEdge.enable(this);
 
         setContentView(getLayoutId());
+        BottomNavHelper.setup(this, R.id.navHome);
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (v, insets) -> {
@@ -297,12 +299,10 @@ public abstract class EventDiscoveryActivity
     }
 
     private void onEventClicked(Event event) {
-
-        // Temporary behavior until Event Details is implemented
-        Toast.makeText(
-                this,
-                event.getEventName(),
-                Toast.LENGTH_SHORT
-        ).show();
+        Class<?> target = Event.KNIGHT_IN.equals(event.getEventType())
+                ? StudyDetailsActivity.class : ActivityDetailsActivity.class;
+        android.content.Intent intent = new android.content.Intent(this, target);
+        intent.putExtra("eventId", event.getEventId());
+        startActivity(intent);
     }
 }

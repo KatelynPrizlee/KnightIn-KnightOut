@@ -22,6 +22,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.example.knightinknightout.R;
 import com.example.knightinknightout.models.Event;
 import com.example.knightinknightout.repositories.EventRepository;
+import com.example.knightinknightout.utils.BottomNavHelper;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 
@@ -102,6 +103,7 @@ public class CreateEventActivity extends AppCompatActivity {
 
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_create_event);
+        BottomNavHelper.setup(this, R.id.navHome);
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (v, insets) -> {
