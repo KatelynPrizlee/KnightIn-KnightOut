@@ -73,7 +73,6 @@ public abstract class EventDiscoveryActivity
         EdgeToEdge.enable(this);
 
         setContentView(getLayoutId());
-        BottomNavHelper.setup(this, R.id.navHome);
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (v, insets) -> {

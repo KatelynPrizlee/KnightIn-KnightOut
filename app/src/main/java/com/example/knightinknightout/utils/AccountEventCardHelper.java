@@ -13,6 +13,8 @@ import android.widget.Toast;
 import androidx.core.widget.ImageViewCompat;
 
 import com.example.knightinknightout.R;
+import com.example.knightinknightout.activities.ActivityDetailsActivity;
+import com.example.knightinknightout.activities.StudyDetailsActivity;
 import com.example.knightinknightout.models.Event;
 import com.example.knightinknightout.repositories.UserRepository;
 import com.google.firebase.Timestamp;
@@ -27,11 +29,6 @@ import java.util.Set;
  * Shared utilities for binding event cards, navigating to Event Details, and toggling bookmarks.
  */
 public final class AccountEventCardHelper {
-
-    private static final String STUDY_DETAILS_CLASS =
-            "com.example.knightinknightout.activities.StudyDetailsActivity";
-    private static final String ACTIVITY_DETAILS_CLASS =
-            "com.example.knightinknightout.activities.ActivityDetailsActivity";
 
     private static final DateTimeFormatter CAMPUS_DATE_FORMAT =
             DateTimeFormatter.ofPattern("MMM d • h:mm a", Locale.US)
@@ -116,19 +113,12 @@ public final class AccountEventCardHelper {
         if (eventId == null || eventId.trim().isEmpty()) {
             return;
         }
-        String className = Event.KNIGHT_IN.equals(eventType)
-                ? STUDY_DETAILS_CLASS
-                : ACTIVITY_DETAILS_CLASS;
-        try {
-            Class<?> detailsClass = Class.forName(className);
-            Intent intent = new Intent(activity, detailsClass);
-            intent.putExtra("eventId", eventId);
-            activity.startActivity(intent);
-        } catch (ClassNotFoundException e) {
-            Toast.makeText(activity,
-                    "Event details screen is being finalized by your teammate.",
-                    Toast.LENGTH_SHORT).show();
-        }
+        Class<?> detailsClass = Event.KNIGHT_IN.equals(eventType)
+                ? StudyDetailsActivity.class
+                : ActivityDetailsActivity.class;
+        Intent intent = new Intent(activity, detailsClass);
+        intent.putExtra("eventId", eventId);
+        activity.startActivity(intent);
     }
 
 

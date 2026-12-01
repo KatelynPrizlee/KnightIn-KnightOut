@@ -175,8 +175,6 @@ public class ProfileActivity extends AppCompatActivity {
         tvSocialStyle.setText(socialStyle != null && !socialStyle.trim().isEmpty()
                 ? socialStyle.trim()
                 : "Not set");
-
-        updateHostedCountText(user.getHostedCount());
     }
 
     private void bindAuthVerificationStatus(boolean authVerified) {

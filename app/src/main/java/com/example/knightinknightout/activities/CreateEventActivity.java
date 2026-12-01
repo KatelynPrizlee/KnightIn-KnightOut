@@ -114,7 +114,6 @@ public class CreateEventActivity extends AppCompatActivity {
 
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_create_event);
-        BottomNavHelper.setup(this, R.id.navHome);
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (v, insets) -> {

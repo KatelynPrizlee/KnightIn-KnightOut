@@ -118,13 +118,10 @@ public class FollowingActivity extends AppCompatActivity {
     }
 
     private void loadSavedIdsThenFeed() {
-        userRepository.getSavedEvents()
+        userRepository.getSavedEventIds()
                 .addOnCompleteListener(savedTask -> {
                     if (savedTask.isSuccessful() && savedTask.getResult() != null) {
-                        for (DocumentSnapshot doc : savedTask.getResult()) {
-                            String id = doc.getString("eventId");
-                            savedEventIds.add(id != null && !id.trim().isEmpty() ? id : doc.getId());
-                        }
+                        savedEventIds.addAll(savedTask.getResult());
                     }
                     userRepository.getFollowingFeedEvents()
                             .addOnSuccessListener(events -> {
