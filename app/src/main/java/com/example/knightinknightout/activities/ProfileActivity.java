@@ -19,11 +19,12 @@ import com.example.knightinknightout.R;
 import com.example.knightinknightout.models.User;
 import com.example.knightinknightout.repositories.UserRepository;
 import com.example.knightinknightout.utils.BottomNavHelper;
+import com.google.firebase.auth.FirebaseUser;
 
 import java.util.List;
 
 /**
- * Displays the authenticated user's profile information, UCF verification status,
+ * Displays the authenticated user's profile information, Firebase-verified UCF status,
  * live hosted event count, and actions for editing, settings, and logout
  */
 public class ProfileActivity extends AppCompatActivity {
@@ -102,22 +103,33 @@ public class ProfileActivity extends AppCompatActivity {
         progressBar.setVisibility(View.VISIBLE);
         userRepository.refreshUcfVerificationStatus()
                 .addOnCompleteListener(task -> {
-                    loadUserProfile();
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    boolean authVerified = task.isSuccessful() && Boolean.TRUE.equals(task.getResult());
+                    loadUserProfile(authVerified);
                     loadHostedEventCount();
                 });
     }
 
-    private void loadUserProfile() {
+    private void loadUserProfile(boolean authVerified) {
         userRepository.getCurrentUserProfile()
                 .addOnSuccessListener(user -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
                     progressBar.setVisibility(View.GONE);
                     if (user != null) {
-                        bindUser(user);
+                        bindUser(user, authVerified);
                     } else {
                         tvDisplayName.setText("Profile Not Found");
+                        bindAuthVerificationStatus(authVerified);
                     }
                 })
                 .addOnFailureListener(e -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
                     progressBar.setVisibility(View.GONE);
                     String message = e.getLocalizedMessage() != null
                             ? e.getLocalizedMessage()
@@ -132,26 +144,21 @@ public class ProfileActivity extends AppCompatActivity {
             return;
         }
         userRepository.getHostedEventCount(uid)
-                .addOnSuccessListener(count -> updateHostedCountText(count != null ? count : 0));
+                .addOnSuccessListener(count -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        updateHostedCountText(count != null ? count : 0);
+                    }
+                });
     }
 
-    private void bindUser(User user) {
+    private void bindUser(User user, boolean authVerified) {
         String fullName = user.getFullName();
         tvDisplayName.setText(!fullName.isEmpty() ? fullName : "Knight");
 
         String username = user.getUsername();
         tvUsername.setText(username != null && !username.trim().isEmpty() ? "@" + username.trim() : "");
 
-        if (user.isUcfVerified()) {
-            tvVerificationStatus.setText("UCF Verified ✔");
-            btnVerifyUcf.setVisibility(View.GONE);
-        } else if (UserRepository.isUcfEmail(user.getEmail())) {
-            tvVerificationStatus.setText("UCF Email Not Verified Yet");
-            btnVerifyUcf.setVisibility(View.VISIBLE);
-        } else {
-            tvVerificationStatus.setText("Standard Account (UCF email needed for badge)");
-            btnVerifyUcf.setVisibility(View.GONE);
-        }
+        bindAuthVerificationStatus(authVerified);
 
         String major = user.getMajor();
         tvMajor.setText("Major: " + (major != null && !major.trim().isEmpty() ? major.trim() : "Not set"));
@@ -170,6 +177,24 @@ public class ProfileActivity extends AppCompatActivity {
                 : "Not set");
 
         updateHostedCountText(user.getHostedCount());
+    }
+
+    private void bindAuthVerificationStatus(boolean authVerified) {
+        FirebaseUser currentUser = userRepository.getCurrentUser();
+        boolean isEligibleUcfEmail = currentUser != null && UserRepository.isUcfEmail(currentUser.getEmail());
+        boolean verifiedByAuth = authVerified
+                || (isEligibleUcfEmail && currentUser.isEmailVerified());
+
+        if (verifiedByAuth) {
+            tvVerificationStatus.setText("UCF Verified ✔");
+            btnVerifyUcf.setVisibility(View.GONE);
+        } else if (isEligibleUcfEmail) {
+            tvVerificationStatus.setText("UCF Email Not Verified Yet");
+            btnVerifyUcf.setVisibility(View.VISIBLE);
+        } else {
+            tvVerificationStatus.setText("Standard Account (UCF email needed for badge)");
+            btnVerifyUcf.setVisibility(View.GONE);
+        }
     }
 
     private void updateHostedCountText(int hosted) {

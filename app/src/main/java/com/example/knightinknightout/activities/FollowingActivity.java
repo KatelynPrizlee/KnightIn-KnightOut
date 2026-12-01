@@ -144,14 +144,35 @@ public class FollowingActivity extends AppCompatActivity {
 
     private void renderFeedEvents(List<DocumentSnapshot> events) {
         followingEventsContainer.removeAllViews();
-        if (events == null || events.isEmpty()) {
-            tvEmptyState.setText("No active events from the hosts you follow yet.");
+        List<DocumentSnapshot> activeUpcoming = new java.util.ArrayList<>();
+        com.google.firebase.Timestamp now = com.google.firebase.Timestamp.now();
+        if (events != null) {
+            for (DocumentSnapshot doc : events) {
+                com.google.firebase.Timestamp endTime = doc.getTimestamp("endTime");
+                if (endTime == null || endTime.compareTo(now) > 0) {
+                    activeUpcoming.add(doc);
+                }
+            }
+        }
+        if (activeUpcoming.isEmpty()) {
+            tvEmptyState.setText("No upcoming events from the hosts you follow yet.");
             tvEmptyState.setVisibility(View.VISIBLE);
             return;
         }
+        activeUpcoming.sort((first, second) -> {
+            com.google.firebase.Timestamp t1 = first.getTimestamp("startTime");
+            com.google.firebase.Timestamp t2 = second.getTimestamp("startTime");
+            if (t1 == null) {
+                return t2 == null ? 0 : 1;
+            }
+            if (t2 == null) {
+                return -1;
+            }
+            return t1.compareTo(t2);
+        });
         tvEmptyState.setVisibility(View.GONE);
 
-        for (DocumentSnapshot doc : events) {
+        for (DocumentSnapshot doc : activeUpcoming) {
             View card = AccountEventCardHelper.inflateEventCard(this, followingEventsContainer, doc);
 
             String hostUid = doc.getString("hostUserId");
@@ -187,22 +208,8 @@ public class FollowingActivity extends AppCompatActivity {
     }
 
     private void toggleBookmark(String eventId, ImageView ivBookmark) {
-        boolean currentlySaved = savedEventIds.contains(eventId);
-        if (currentlySaved) {
-            userRepository.unsaveEvent(eventId)
-                    .addOnSuccessListener(unused -> {
-                        savedEventIds.remove(eventId);
-                        AccountEventCardHelper.updateBookmarkTint(ivBookmark, false);
-                        Toast.makeText(this, "Removed from Saved Events.", Toast.LENGTH_SHORT).show();
-                    });
-        } else {
-            userRepository.saveEvent(eventId)
-                    .addOnSuccessListener(unused -> {
-                        savedEventIds.add(eventId);
-                        AccountEventCardHelper.updateBookmarkTint(ivBookmark, true);
-                        Toast.makeText(this, "Saved event!", Toast.LENGTH_SHORT).show();
-                    });
-        }
+        AccountEventCardHelper.toggleBookmark(this, userRepository, eventId, savedEventIds,
+                () -> AccountEventCardHelper.updateBookmarkTint(ivBookmark, savedEventIds.contains(eventId)));
     }
 
     private void confirmUnfollow(String hostUid, String hostName) {

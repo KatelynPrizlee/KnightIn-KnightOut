@@ -1,5 +1,6 @@
 package com.example.knightinknightout.activities;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.EditText;
@@ -18,12 +19,17 @@ import com.example.knightinknightout.R;
 import com.example.knightinknightout.adapters.EventAdapter;
 import com.example.knightinknightout.models.Event;
 import com.example.knightinknightout.repositories.EventRepository;
+import com.example.knightinknightout.repositories.UserRepository;
+import com.example.knightinknightout.utils.AccountEventCardHelper;
+import com.example.knightinknightout.utils.BottomNavHelper;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentSnapshot;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public abstract class EventDiscoveryActivity
         extends AppCompatActivity {
@@ -33,6 +39,7 @@ public abstract class EventDiscoveryActivity
     protected abstract String getEventType();
 
     private EventRepository repository;
+    private UserRepository userRepository;
     private EventAdapter adapter;
 
     private EditText editSearch;
@@ -40,6 +47,8 @@ public abstract class EventDiscoveryActivity
 
     private final List<Event> allEvents =
             new ArrayList<>();
+    private final Set<String> savedEventIds =
+            new HashSet<>();
 
     private String selectedCategory = "";
 
@@ -51,6 +60,15 @@ public abstract class EventDiscoveryActivity
     protected void onCreate(Bundle savedInstanceState) {
 
         super.onCreate(savedInstanceState);
+
+        userRepository = new UserRepository();
+        if (!userRepository.isSignedIn()) {
+            Intent intent = new Intent(this, LoginActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
 
         EdgeToEdge.enable(this);
 
@@ -71,6 +89,8 @@ public abstract class EventDiscoveryActivity
                     return insets;
                 });
 
+        BottomNavHelper.setup(this, 0);
+
         repository = new EventRepository();
 
         editSearch = findViewById(R.id.editSearchEvents);
@@ -83,7 +103,16 @@ public abstract class EventDiscoveryActivity
         recyclerView.setLayoutManager(
                 new LinearLayoutManager(this));
 
-        adapter = new EventAdapter(this::onEventClicked);
+        adapter = new EventAdapter(
+                this::onEventClicked,
+                (event, isSaved) -> AccountEventCardHelper.toggleBookmark(
+                        this,
+                        userRepository,
+                        event.getEventId(),
+                        savedEventIds,
+                        () -> adapter.setSavedEventIds(savedEventIds)
+                )
+        );
 
         recyclerView.setAdapter(adapter);
 
@@ -104,7 +133,30 @@ public abstract class EventDiscoveryActivity
 
         super.onResume();
 
+        if (!userRepository.isSignedIn()) {
+            Intent intent = new Intent(this, LoginActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
+
+        loadSavedEventIds();
         loadEvents();
+    }
+
+    private void loadSavedEventIds() {
+        userRepository.getSavedEventIds()
+                .addOnSuccessListener(ids -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    savedEventIds.clear();
+                    if (ids != null) {
+                        savedEventIds.addAll(ids);
+                    }
+                    adapter.setSavedEventIds(savedEventIds);
+                });
     }
 
     // Retrieve events from Firestore
@@ -297,12 +349,7 @@ public abstract class EventDiscoveryActivity
     }
 
     private void onEventClicked(Event event) {
-
-        // Temporary behavior until Event Details is implemented
-        Toast.makeText(
-                this,
-                event.getEventName(),
-                Toast.LENGTH_SHORT
-        ).show();
+        AccountEventCardHelper.openEventDetails(
+                this, event.getEventType(), event.getEventId());
     }
 }

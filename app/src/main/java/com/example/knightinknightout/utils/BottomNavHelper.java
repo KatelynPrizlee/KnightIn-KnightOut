@@ -4,28 +4,26 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.widget.ImageView;
-import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
 import androidx.core.widget.ImageViewCompat;
 
 import com.example.knightinknightout.MainActivity;
 import com.example.knightinknightout.R;
+import com.example.knightinknightout.activities.CreateEventActivity;
 import com.example.knightinknightout.activities.FollowingActivity;
 import com.example.knightinknightout.activities.ProfileActivity;
 import com.example.knightinknightout.activities.SavedEventsActivity;
 
 /**
- * Shared helper for binding bottom navigation tabs consistently across top-level screens.
+ * Shared helper for binding bottom navigation tabs consistently across screens.
  */
 public final class BottomNavHelper {
-
-    private static final String CREATE_EVENT_ACTIVITY_CLASS =
-            "com.example.knightinknightout.activities.CreateEventActivity";
 
     private BottomNavHelper() {
     }
 
+   
     public static void setup(Activity activity, int activeNavId) {
         ImageView navHome = activity.findViewById(R.id.navHome);
         ImageView navFollowing = activity.findViewById(R.id.navFollowing);
@@ -53,22 +51,9 @@ public final class BottomNavHelper {
 
         navHome.setOnClickListener(v -> navigateTo(activity, activeNavId, R.id.navHome, MainActivity.class));
         navFollowing.setOnClickListener(v -> navigateTo(activity, activeNavId, R.id.navFollowing, FollowingActivity.class));
+        navCreate.setOnClickListener(v -> navigateTo(activity, activeNavId, R.id.navCreate, CreateEventActivity.class));
         navSaved.setOnClickListener(v -> navigateTo(activity, activeNavId, R.id.navSaved, SavedEventsActivity.class));
         navProfile.setOnClickListener(v -> navigateTo(activity, activeNavId, R.id.navProfile, ProfileActivity.class));
-
-        navCreate.setOnClickListener(v -> {
-            if (activeNavId == R.id.navCreate) {
-                return;
-            }
-            try {
-                Class<?> createClass = Class.forName(CREATE_EVENT_ACTIVITY_CLASS);
-                activity.startActivity(new Intent(activity, createClass));
-            } catch (ClassNotFoundException e) {
-                Toast.makeText(activity,
-                        "Create Event will be available once the Event System is merged.",
-                        Toast.LENGTH_SHORT).show();
-            }
-        });
     }
 
     private static void navigateTo(Activity currentActivity,

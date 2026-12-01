@@ -4,6 +4,7 @@ package com.example.knightinknightout.activities;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -22,6 +23,8 @@ import androidx.core.view.WindowInsetsCompat;
 import com.example.knightinknightout.R;
 import com.example.knightinknightout.models.Event;
 import com.example.knightinknightout.repositories.EventRepository;
+import com.example.knightinknightout.repositories.UserRepository;
+import com.example.knightinknightout.utils.BottomNavHelper;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 
@@ -100,6 +103,15 @@ public class CreateEventActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        UserRepository userRepository = new UserRepository();
+        if (!userRepository.isSignedIn()) {
+            Intent intent = new Intent(this, LoginActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
+
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_create_event);
 
@@ -121,6 +133,8 @@ public class CreateEventActivity extends AppCompatActivity {
                 });
 
         eventRepository = new EventRepository();
+
+        BottomNavHelper.setup(this, R.id.navCreate);
 
         initializeViews();
         setupEventTypeSelection();
