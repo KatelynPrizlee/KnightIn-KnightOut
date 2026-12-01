@@ -73,6 +73,7 @@ public abstract class EventDiscoveryActivity
         EdgeToEdge.enable(this);
 
         setContentView(getLayoutId());
+        BottomNavHelper.setup(this, R.id.navHome);
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (v, insets) -> {
@@ -349,7 +350,7 @@ public abstract class EventDiscoveryActivity
     }
 
     private void onEventClicked(Event event) {
-        AccountEventCardHelper.openEventDetails(
+       AccountEventCardHelper.openEventDetails(
                 this, event.getEventType(), event.getEventId());
     }
 }

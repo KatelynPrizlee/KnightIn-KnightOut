@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -11,6 +10,49 @@ service cloud.firestore {
     function isOwner(userId) {
       return signedIn()
         && request.auth.uid == userId;
+    }
+
+    // Membership changes and the parent counter must commit together.
+    function eventPath(eventId) {
+      return /databases/$(database)/documents/events/$(eventId);
+    }
+    function memberPath(eventId, uid) {
+      return /databases/$(database)/documents/events/$(eventId)/participants/$(uid);
+    }
+    function hostOf(eventId) {
+      return signedIn() && get(eventPath(eventId)).data.hostUserId == request.auth.uid;
+    }
+    function openEvent(data) {
+      return data.status == 'ACTIVE' && data.endTime > request.time;
+    }
+    function hasRoom(data) {
+      return data.maxParticipants == 0 || data.participantCount < data.maxParticipants;
+    }
+    function countChange(eventId, uid, delta) {
+      let before = get(eventPath(eventId)).data;
+      let after = getAfter(eventPath(eventId)).data;
+      return after.lastParticipantUid == uid
+        && after.participantCount == before.participantCount + delta;
+    }
+    function validCounterUpdate(eventId) {
+      let uid = request.resource.data.lastParticipantUid;
+      let path = memberPath(eventId, uid);
+      let before = resource.data;
+      let after = request.resource.data;
+      return signedIn() && uid is string && uid != before.hostUserId
+        && after.diff(before).affectedKeys().hasOnly(['participantCount', 'lastParticipantUid'])
+        && after.participantCount is int && after.participantCount >= 0
+        && (
+          (after.participantCount == before.participantCount + 1
+            && openEvent(before) && hasRoom(before)
+            && existsAfter(path) && getAfter(path).data.status == 'JOINED'
+            && ((!exists(path) && request.auth.uid == uid && before.joinType in ['OPEN', 'LIMITED'])
+                || (exists(path) && get(path).data.status == 'PENDING'
+                    && request.auth.uid == before.hostUserId && before.joinType == 'APPROVAL')))
+          || (after.participantCount == before.participantCount - 1
+              && request.auth.uid == uid && exists(path)
+              && get(path).data.status == 'JOINED' && !existsAfter(path))
+        );
     }
 
     // USER PROFILES
@@ -70,7 +112,78 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data)
           .affectedKeys().hasOnly(['status']);
 
+      allow update: if validCounterUpdate(eventId);
       allow delete: if false;
+    }
+
+    // PARTICIPANTS
+    match /events/{eventId}/participants/{uid} {
+      allow get: if isOwner(uid) || hostOf(eventId);
+      allow list: if hostOf(eventId);
+
+      allow create: if isOwner(uid)
+        && uid != get(eventPath(eventId)).data.hostUserId
+        && openEvent(get(eventPath(eventId)).data)
+        && request.resource.data.keys().hasOnly(['uid', 'status'])
+        && request.resource.data.uid == uid
+        && (
+          (get(eventPath(eventId)).data.joinType == 'APPROVAL'
+            && request.resource.data.status == 'PENDING')
+          || (get(eventPath(eventId)).data.joinType in ['OPEN', 'LIMITED']
+            && request.resource.data.status == 'JOINED'
+            && hasRoom(get(eventPath(eventId)).data)
+            && countChange(eventId, uid, 1))
+        );
+
+      allow update: if hostOf(eventId)
+        && resource.data.status == 'PENDING'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && get(eventPath(eventId)).data.joinType == 'APPROVAL'
+        && (
+          request.resource.data.status == 'REJECTED'
+          || (request.resource.data.status == 'JOINED'
+            && openEvent(get(eventPath(eventId)).data)
+            && hasRoom(get(eventPath(eventId)).data)
+            && countChange(eventId, uid, 1))
+        );
+
+      allow delete: if isOwner(uid)
+        && (resource.data.status in ['PENDING', 'REJECTED']
+            || (resource.data.status == 'JOINED' && countChange(eventId, uid, -1)));
+    }
+
+    // SAVED EVENTS
+    match /users/{userId}/savedEvents/{eventId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.eventId == eventId;
+    }
+
+    // FOLLOWED HOSTS
+    match /users/{userId}/following/{hostUid} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && hostUid != userId
+        && request.resource.data.hostUid == hostUid;
+    }
+
+    // USER PREFERENCES
+    match /users/{userId}/settings/preferences {
+      allow read, write: if isOwner(userId);
+    }
+
+    // BLOCKED USERS
+    match /users/{userId}/blockedUsers/{blockId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // USER REPORTS
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.reportId == reportId
+        && request.resource.data.status == 'OPEN';
+      allow read, update, delete: if false;
     }
 
     // DENY EVERYTHING NOT EXPLICITLY ALLOWED
