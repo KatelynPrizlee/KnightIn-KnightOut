@@ -609,14 +609,4 @@ public class UserRepository {
         data.put("createdAt", FieldValue.serverTimestamp());
         return reportRef.set(data);
     }
-
-    
-    /**
-     * Account deletion is disabled while Firestore profile deletion is restricted
-     * to avoid partial deletion of user subcollections or orphaned hosted events.
-     */
-    public Task<Void> deleteCurrentAccount(String currentPassword) {
-        return Tasks.forException(new UnsupportedOperationException(
-                "Account deletion is currently unavailable."));
-    }
 }

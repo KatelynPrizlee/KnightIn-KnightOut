@@ -82,14 +82,11 @@ public class SettingsActivity extends AppCompatActivity {
         TextView btnPrivacyPreferences = findViewById(R.id.btnPrivacyPreferences);
         TextView btnBlockedUsers = findViewById(R.id.btnBlockedUsers);
         Button buttonReportUser = findViewById(R.id.buttonReportUser);
-        Button buttonDeleteAccount = findViewById(R.id.buttonDeleteAccount);
 
         btnBack.setOnClickListener(v -> finish());
         btnPrivacyPreferences.setOnClickListener(v -> showPrivacyDialog());
         btnBlockedUsers.setOnClickListener(v -> openBlockedUsersDialog());
         buttonReportUser.setOnClickListener(v -> showReportUserDialog());
-        buttonDeleteAccount.setAlpha(0.75f);
-        buttonDeleteAccount.setOnClickListener(v -> showDeleteAccountUnavailableDialog());
         buttonSaveChanges.setOnClickListener(v -> saveSettings(true));
 
         setupCheckboxSync();
@@ -370,14 +367,6 @@ public class SettingsActivity extends AppCompatActivity {
                             });
                 })
                 .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private void showDeleteAccountUnavailableDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle("Account Deletion Unavailable")
-                .setMessage("Self-service account deletion is currently disabled to prevent partial data removal. Your account and profile data have not been changed.")
-                .setPositiveButton("OK", null)
                 .show();
     }
 

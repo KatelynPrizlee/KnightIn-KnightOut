@@ -196,18 +196,6 @@
                 android:textSize="16sp"
                 android:textAllCaps="false"/>
 
-            <!-- Delete Account -->
-            <Button
-                android:id="@+id/buttonDeleteAccount"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginTop="14dp"
-                android:backgroundTint="#6E4A48"
-                android:text="Delete Account (Unavailable)"
-                android:textColor="@color/app_white"
-                android:textSize="15sp"
-                android:textAllCaps="false"/>
-
             <ProgressBar
                 android:id="@+id/progressBar"
                 android:layout_width="wrap_content"
