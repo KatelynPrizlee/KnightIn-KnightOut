@@ -109,6 +109,13 @@ public class ProfileActivity extends AppCompatActivity {
                     if (isFinishing() || isDestroyed()) {
                         return;
                     }
+                    if (!task.isSuccessful()) {
+                        Exception e = task.getException();
+                        String msg = e != null && e.getLocalizedMessage() != null
+                                ? e.getLocalizedMessage()
+                                : "Could not sync verification status.";
+                        Toast.makeText(ProfileActivity.this, msg, Toast.LENGTH_LONG).show();
+                    }
                     boolean authVerified = task.isSuccessful() && Boolean.TRUE.equals(task.getResult());
                     loadUserProfile(authVerified);
                     loadHostedEventCount();

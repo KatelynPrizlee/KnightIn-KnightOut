@@ -88,7 +88,8 @@ public class SettingsActivity extends AppCompatActivity {
         btnPrivacyPreferences.setOnClickListener(v -> showPrivacyDialog());
         btnBlockedUsers.setOnClickListener(v -> openBlockedUsersDialog());
         buttonReportUser.setOnClickListener(v -> showReportUserDialog());
-        buttonDeleteAccount.setOnClickListener(v -> showDeleteAccountDialog());
+        buttonDeleteAccount.setAlpha(0.75f);
+        buttonDeleteAccount.setOnClickListener(v -> showDeleteAccountUnavailableDialog());
         buttonSaveChanges.setOnClickListener(v -> saveSettings(true));
 
         setupCheckboxSync();
@@ -173,7 +174,9 @@ public class SettingsActivity extends AppCompatActivity {
                 .addOnSuccessListener(unused -> {
                     setLoading(false);
                     if (showSuccessToast) {
-                        Toast.makeText(this, "Settings saved!", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this,
+                                "Preferences saved to your account. Push alerts and cross-user privacy filtering are not active yet.",
+                                Toast.LENGTH_LONG).show();
                     }
                 })
                 .addOnFailureListener(e -> {
@@ -186,16 +189,16 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void showPrivacyDialog() {
         String[] labels = {
-                "Show Major & Year on Profile",
-                "Show Interests on Profile",
-                "Allow Others to Follow Me"
+                "Show Major & Year on Profile (saved only)",
+                "Show Interests on Profile (saved only)",
+                "Allow Others to Follow Me (saved only)"
         };
         boolean[] checked = {showMajorAndYear, showInterests, allowFollowers};
 
         new AlertDialog.Builder(this)
-                .setTitle("Privacy Preferences")
+                .setTitle("Privacy Preferences (Saved Only)")
                 .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton("Save", (dialog, which) -> {
+                .setPositiveButton("Save Preferences", (dialog, which) -> {
                     showMajorAndYear = checked[0];
                     showInterests = checked[1];
                     allowFollowers = checked[2];
@@ -223,8 +226,8 @@ public class SettingsActivity extends AppCompatActivity {
     private void showBlockedUsersListDialog(List<DocumentSnapshot> blockedDocs) {
         if (blockedDocs == null || blockedDocs.isEmpty()) {
             new AlertDialog.Builder(this)
-                    .setTitle("Blocked Users")
-                    .setMessage("You haven't blocked any users.")
+                    .setTitle("Blocked Users (Saved List)")
+                    .setMessage("You haven't blocked any users. Note: blocking saves to your account; event feed filtering is not active yet.")
                     .setPositiveButton("Block a User", (dialog, which) -> showBlockUserInputDialog())
                     .setNegativeButton("Close", null)
                     .show();
@@ -244,7 +247,7 @@ public class SettingsActivity extends AppCompatActivity {
         }
 
         new AlertDialog.Builder(this)
-                .setTitle("Blocked Users")
+                .setTitle("Blocked Users (Saved List)")
                 .setItems(items, (dialog, which) -> {
                     DocumentSnapshot target = blockedDocs.get(which);
                     String identifier = target.getString("blockedIdentifier");
@@ -370,38 +373,11 @@ public class SettingsActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void showDeleteAccountDialog() {
-        LinearLayout container = createDialogColumn();
-        EditText etPassword = new EditText(this);
-        etPassword.setHint("Enter your current password");
-        etPassword.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        container.addView(etPassword);
-
+    private void showDeleteAccountUnavailableDialog() {
         new AlertDialog.Builder(this)
-                .setTitle("Delete Account")
-                .setMessage("This permanently deletes your account, profile, saved events, and settings. Enter your password to confirm.")
-                .setView(container)
-                .setPositiveButton("Delete Permanently", (dialog, which) -> {
-                    String password = etPassword.getText().toString();
-                    if (password.isEmpty()) {
-                        Toast.makeText(this, "Password is required to delete your account.", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    setLoading(true);
-                    userRepository.deleteCurrentAccount(password)
-                            .addOnSuccessListener(unused -> {
-                                setLoading(false);
-                                Toast.makeText(this, "Account deleted.", Toast.LENGTH_LONG).show();
-                                redirectToLogin();
-                            })
-                            .addOnFailureListener(e -> {
-                                setLoading(false);
-                                Toast.makeText(this,
-                                        e.getLocalizedMessage() != null ? e.getLocalizedMessage() : "Could not delete account.",
-                                        Toast.LENGTH_LONG).show();
-                            });
-                })
-                .setNegativeButton("Cancel", null)
+                .setTitle("Account Deletion Unavailable")
+                .setMessage("Self-service account deletion is currently disabled to prevent partial data removal. Your account and profile data have not been changed.")
+                .setPositiveButton("OK", null)
                 .show();
     }
 

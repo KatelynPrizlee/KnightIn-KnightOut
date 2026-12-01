@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="64dp"
     android:orientation="horizontal"
@@ -20,7 +21,7 @@
             android:layout_height="28dp"
             android:layout_gravity="center"
             android:src="@drawable/ic_nav_home"
-            android:tint="@color/app_white"
+            app:tint="@color/app_white"
             android:contentDescription="Home" />
     </FrameLayout>
 
@@ -36,7 +37,7 @@
             android:layout_height="28dp"
             android:layout_gravity="center"
             android:src="@drawable/ic_nav_following"
-            android:tint="@color/app_white"
+            app:tint="@color/app_white"
             android:contentDescription="Following" />
     </FrameLayout>
 
@@ -52,7 +53,7 @@
             android:layout_height="30dp"
             android:layout_gravity="center"
             android:src="@drawable/ic_nav_create"
-            android:tint="@color/knight_yellow"
+            app:tint="@color/knight_yellow"
             android:contentDescription="Create Event" />
     </FrameLayout>
 
@@ -68,7 +69,7 @@
             android:layout_height="28dp"
             android:layout_gravity="center"
             android:src="@drawable/ic_nav_saved"
-            android:tint="@color/app_white"
+            app:tint="@color/app_white"
             android:contentDescription="Saved Events" />
     </FrameLayout>
 
@@ -84,7 +85,7 @@
             android:layout_height="28dp"
             android:layout_gravity="center"
             android:src="@drawable/ic_nav_profile"
-            android:tint="@color/app_white"
+            app:tint="@color/app_white"
             android:contentDescription="Profile" />
     </FrameLayout>
 

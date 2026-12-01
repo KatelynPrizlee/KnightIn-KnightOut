@@ -79,16 +79,32 @@
                 android:textColor="@color/app_dark_text"
                 android:textSize="16sp"/>
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Saved to your account; cross-user profile privacy enforcement is not active yet."
+                android:textColor="@color/app_white"
+                android:textSize="12sp"/>
+
             <!-- Notifications -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="22dp"
-                android:layout_marginBottom="8dp"
-                android:text="Notifications"
+                android:layout_marginBottom="4dp"
+                android:text="Notifications (Preferences Saved Only)"
                 android:textColor="@color/app_dark_text"
                 android:textSize="18sp"
                 android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="Stores your alert choices; push notification delivery is not enabled yet."
+                android:textColor="@color/app_white"
+                android:textSize="12sp"/>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -186,8 +202,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:layout_marginTop="14dp"
-                android:backgroundTint="#B3261E"
-                android:text="Delete Account"
+                android:backgroundTint="#6E4A48"
+                android:text="Delete Account (Unavailable)"
                 android:textColor="@color/app_white"
                 android:textSize="15sp"
                 android:textAllCaps="false"/>

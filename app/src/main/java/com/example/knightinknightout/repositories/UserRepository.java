@@ -4,9 +4,7 @@ import com.example.knightinknightout.models.User;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.Timestamp;
-import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.AuthResult;
-import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.CollectionReference;
@@ -183,7 +181,15 @@ public class UserRepository {
             updates.put("ucfVerified", true);
             return users.document(currentUser.getUid())
                     .update(updates)
-                    .continueWith(updateTask -> true);
+                    .continueWith(updateTask -> {
+                        if (!updateTask.isSuccessful()) {
+                            Exception e = updateTask.getException();
+                            throw e != null
+                                    ? e
+                                    : new IllegalStateException("Failed to update verification status in Firestore.");
+                        }
+                        return true;
+                    });
         });
     }
 
@@ -605,50 +611,12 @@ public class UserRepository {
     }
 
     
+    /**
+     * Account deletion is disabled while Firestore profile deletion is restricted
+     * to avoid partial deletion of user subcollections or orphaned hosted events.
+     */
     public Task<Void> deleteCurrentAccount(String currentPassword) {
-        FirebaseUser currentUser = auth.getCurrentUser();
-        if (currentUser == null || currentUser.getEmail() == null) {
-            return Tasks.forException(new IllegalStateException("No authenticated user."));
-        }
-        if (currentPassword == null || currentPassword.isEmpty()) {
-            return Tasks.forException(new IllegalArgumentException("Password is required to confirm account deletion."));
-        }
-
-        String uid = currentUser.getUid();
-        AuthCredential credential = EmailAuthProvider.getCredential(currentUser.getEmail(), currentPassword);
-        return currentUser.reauthenticate(credential)
-                .continueWithTask(reauthTask -> {
-                    if (!reauthTask.isSuccessful()) {
-                        Exception e = reauthTask.getException();
-                        return Tasks.forException(e != null ? e : new IllegalStateException("Password verification failed."));
-                    }
-                    return deleteSubcollectionDocs(users.document(uid).collection(SUBCOLLECTION_SAVED_EVENTS))
-                            .continueWithTask(t1 -> deleteSubcollectionDocs(users.document(uid).collection(SUBCOLLECTION_FOLLOWING)))
-                            .continueWithTask(t2 -> deleteSubcollectionDocs(users.document(uid).collection(SUBCOLLECTION_BLOCKED_USERS)))
-                            .continueWithTask(t3 -> deleteSubcollectionDocs(users.document(uid).collection(SUBCOLLECTION_SETTINGS)))
-                            .continueWithTask(t4 -> users.document(uid).delete())
-                            .continueWithTask(deleteProfileTask -> {
-                                if (!deleteProfileTask.isSuccessful()) {
-                                    Exception e = deleteProfileTask.getException();
-                                    return Tasks.forException(e != null
-                                            ? e
-                                            : new IllegalStateException("Could not delete Firestore profile."));
-                                }
-                                return currentUser.delete();
-                            });
-                });
-    }
-
-    private Task<Void> deleteSubcollectionDocs(CollectionReference subcollection) {
-        return subcollection.get().continueWithTask(task -> {
-            if (!task.isSuccessful() || task.getResult() == null || task.getResult().isEmpty()) {
-                return Tasks.forResult(null);
-            }
-            List<Task<Void>> deletes = new ArrayList<>();
-            for (DocumentSnapshot doc : task.getResult().getDocuments()) {
-                deletes.add(doc.getReference().delete());
-            }
-            return Tasks.whenAll(deletes);
-        });
+        return Tasks.forException(new UnsupportedOperationException(
+                "Account deletion is currently unavailable."));
     }
 }
