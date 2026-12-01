@@ -98,7 +98,7 @@ public class LoginActivity extends AppCompatActivity {
 
     private void showForgotPasswordDialog() {
         EditText resetEmailInput = new EditText(this);
-        resetEmailInput.setInputType(InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        resetEmailInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         resetEmailInput.setHint("Email address");
         String currentEmail = etEmail.getText().toString().trim();
         if (!currentEmail.isEmpty()) {

@@ -206,13 +206,27 @@
 
             </LinearLayout>
 
+            <!-- My Events Button -->
+            <Button
+                android:id="@+id/btnMyEvents"
+                android:layout_width="180dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center"
+                android:layout_marginTop="20dp"
+                android:backgroundTint="@color/card_yellow"
+                android:text="My Events"
+                android:textAllCaps="false"
+                android:textColor="@color/app_dark_text"
+                android:textSize="17sp"
+                android:textStyle="bold"/>
+
             <!-- Edit Profile Button -->
             <Button
                 android:id="@+id/btnEditProfile"
                 android:layout_width="180dp"
                 android:layout_height="48dp"
                 android:layout_gravity="center"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="10dp"
                 android:backgroundTint="@color/knight_yellow"
                 android:text="Edit Profile"
                 android:textAllCaps="false"

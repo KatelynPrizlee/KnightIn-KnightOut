@@ -74,12 +74,15 @@ public class ProfileActivity extends AppCompatActivity {
 
         TextView btnBack = findViewById(R.id.btnBack);
         TextView btnSettings = findViewById(R.id.btnSettings);
+        Button btnMyEvents = findViewById(R.id.btnMyEvents);
         Button btnEditProfile = findViewById(R.id.btnEditProfile);
         Button btnLogout = findViewById(R.id.btnLogout);
 
         btnBack.setOnClickListener(v -> finish());
         btnSettings.setOnClickListener(v ->
                 startActivity(new Intent(ProfileActivity.this, SettingsActivity.class)));
+        btnMyEvents.setOnClickListener(v ->
+                startActivity(new Intent(ProfileActivity.this, MyEventsActivity.class)));
         btnEditProfile.setOnClickListener(v ->
                 startActivity(new Intent(ProfileActivity.this, EditProfileActivity.class)));
         btnVerifyUcf.setOnClickListener(v -> sendVerificationEmail());
@@ -105,6 +108,13 @@ public class ProfileActivity extends AppCompatActivity {
                 .addOnCompleteListener(task -> {
                     if (isFinishing() || isDestroyed()) {
                         return;
+                    }
+                    if (!task.isSuccessful()) {
+                        Exception e = task.getException();
+                        String msg = e != null && e.getLocalizedMessage() != null
+                                ? e.getLocalizedMessage()
+                                : "Could not sync verification status.";
+                        Toast.makeText(ProfileActivity.this, msg, Toast.LENGTH_LONG).show();
                     }
                     boolean authVerified = task.isSuccessful() && Boolean.TRUE.equals(task.getResult());
                     loadUserProfile(authVerified);
