@@ -74,12 +74,15 @@ public class ProfileActivity extends AppCompatActivity {
 
         TextView btnBack = findViewById(R.id.btnBack);
         TextView btnSettings = findViewById(R.id.btnSettings);
+        Button btnMyEvents = findViewById(R.id.btnMyEvents);
         Button btnEditProfile = findViewById(R.id.btnEditProfile);
         Button btnLogout = findViewById(R.id.btnLogout);
 
         btnBack.setOnClickListener(v -> finish());
         btnSettings.setOnClickListener(v ->
                 startActivity(new Intent(ProfileActivity.this, SettingsActivity.class)));
+        btnMyEvents.setOnClickListener(v ->
+                startActivity(new Intent(ProfileActivity.this, MyEventsActivity.class)));
         btnEditProfile.setOnClickListener(v ->
                 startActivity(new Intent(ProfileActivity.this, EditProfileActivity.class)));
         btnVerifyUcf.setOnClickListener(v -> sendVerificationEmail());
