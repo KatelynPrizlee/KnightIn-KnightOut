@@ -222,7 +222,13 @@ public abstract class EventDiscoveryActivity
         statusView.setVisibility(View.VISIBLE);
         statusView.setText("Loading events...");
 
-        repository.getEventsByType(getEventType())
+        com.example.knightinknightout.repositories.PublicProfileRepository.blockedHostIds()
+                .onSuccessTask(blocked -> repository.getEventsByType(getEventType()).onSuccessTask(result -> {
+                    List<DocumentSnapshot> visible = new ArrayList<>();
+                    for (DocumentSnapshot doc : result.getDocuments())
+                        if (!blocked.contains(doc.getString("hostUserId"))) visible.add(doc);
+                    return com.google.android.gms.tasks.Tasks.forResult(visible);
+                }))
                 .addOnSuccessListener(result -> {
 
                     loading = false;
@@ -234,7 +240,7 @@ public abstract class EventDiscoveryActivity
                     allEvents.clear();
 
                     for (DocumentSnapshot document
-                            : result.getDocuments()) {
+                            : result) {
 
                         Event event =
                                 document.toObject(Event.class);

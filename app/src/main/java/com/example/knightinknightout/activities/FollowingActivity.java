@@ -17,6 +17,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.knightinknightout.R;
+import com.example.knightinknightout.repositories.PublicProfileRepository;
 import com.example.knightinknightout.repositories.UserRepository;
 import com.example.knightinknightout.utils.AccountEventCardHelper;
 import com.example.knightinknightout.utils.BottomNavHelper;
@@ -123,7 +124,13 @@ public class FollowingActivity extends AppCompatActivity {
                     if (savedTask.isSuccessful() && savedTask.getResult() != null) {
                         savedEventIds.addAll(savedTask.getResult());
                     }
-                    userRepository.getFollowingFeedEvents()
+                    com.example.knightinknightout.repositories.PublicProfileRepository.blockedHostIds()
+                            .onSuccessTask(blocked -> userRepository.getFollowingFeedEvents().onSuccessTask(events -> {
+                                List<DocumentSnapshot> visible = new java.util.ArrayList<>();
+                                for (DocumentSnapshot doc : events)
+                                    if (!blocked.contains(doc.getString("hostUserId"))) visible.add(doc);
+                                return com.google.android.gms.tasks.Tasks.forResult(visible);
+                            }))
                             .addOnSuccessListener(events -> {
                                 progressBar.setVisibility(View.GONE);
                                 renderFeedEvents(events);
@@ -184,6 +191,9 @@ public class FollowingActivity extends AppCompatActivity {
 
             hostHeader.setVisibility(View.VISIBLE);
             tvFromHost.setText("From: " + hostName);
+            PublicProfileRepository.displayName(hostUid).addOnSuccessListener(this, name -> {
+                if (!"Event Host".equals(name)) tvFromHost.setText("From: " + name);
+            });
 
             if (hostUid != null) {
                 final String targetHostUid = hostUid;

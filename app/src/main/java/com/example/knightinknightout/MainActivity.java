@@ -99,6 +99,7 @@ public class MainActivity extends AppCompatActivity {
         if (redirectToLoginIfSignedOut()) {
             return;
         }
+        com.example.knightinknightout.repositories.PublicProfileRepository.syncCurrentUser();
         loadHomeData();
     }
 
@@ -118,14 +119,20 @@ public class MainActivity extends AppCompatActivity {
                     upcomingAdapter.setSavedEventIds(savedEventIds);
                 });
 
-        eventRepository.getAllActiveEvents()
+        com.example.knightinknightout.repositories.PublicProfileRepository.blockedHostIds()
+                .onSuccessTask(blocked -> eventRepository.getAllActiveEvents().onSuccessTask(result -> {
+                    java.util.List<DocumentSnapshot> visible = new ArrayList<>();
+                    for (DocumentSnapshot doc : result.getDocuments())
+                        if (!blocked.contains(doc.getString("hostUserId"))) visible.add(doc);
+                    return com.google.android.gms.tasks.Tasks.forResult(visible);
+                }))
                 .addOnSuccessListener(result -> {
                     if (isFinishing() || isDestroyed()) {
                         return;
                     }
                     List<Event> upcoming = new ArrayList<>();
                     Timestamp now = Timestamp.now();
-                    for (DocumentSnapshot doc : result.getDocuments()) {
+                    for (DocumentSnapshot doc : result) {
                         Event event = doc.toObject(Event.class);
                         if (event != null) {
                             event.setEventId(doc.getId());

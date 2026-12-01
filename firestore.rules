@@ -55,16 +55,41 @@ service cloud.firestore {
         );
     }
 
+    function verifiedUcf() {
+      return signedIn() && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.lower().matches('[^@]+@(ucf[.]edu|knights[.]ucf[.]edu)');
+    }
+
+    match /publicProfiles/{userId} {
+      allow read: if signedIn();
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasAll(['uid', 'displayName', 'username'])
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'username'])
+        && request.resource.data.uid == userId
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 160
+        && request.resource.data.username is string
+        && request.resource.data.username.size() <= 80;
+      allow delete: if false;
+    }
+
     // USER PROFILES
     match /users/{userId} {
 
       allow read: if isOwner(userId);
 
       allow create: if isOwner(userId)
-        && request.resource.data.uid == userId;
+        && request.resource.data.uid == userId
+        && request.resource.data.get('ucfVerified', false) is bool
+        && (request.resource.data.get('ucfVerified', false) == false || verifiedUcf());
 
       allow update: if isOwner(userId)
-        && request.resource.data.uid == userId;
+        && request.resource.data.uid == userId
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['ucfVerified'])
+            || (request.resource.data.get('ucfVerified', false) is bool
+                && (request.resource.data.get('ucfVerified', false) == false || verifiedUcf())));
 
       allow delete: if false;
     }

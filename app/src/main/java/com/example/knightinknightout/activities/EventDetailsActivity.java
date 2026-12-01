@@ -76,11 +76,19 @@ public abstract class EventDetailsActivity extends AppCompatActivity {
             + "\nVibe: " + safe(event.getVibe()) + "\nCost: " + (event.getCost() == 0 ? "Free" : String.format(Locale.US,"$%.2f",event.getCost()))
             + "\nJoining: " + safe(event.getJoinType()) + "\nStatus: " + safe(event.getStatus()));
         text(R.id.detailDescription, safe(event.getDescription()));
+        final TextView info = findViewById(R.id.detailInfo);
+        final String baseInfo = info.getText().toString();
+        final String[] hostName = {"Event Host"};
+        PublicProfileRepository.displayName(event.getHostUserId()).addOnSuccessListener(this, name -> {
+            if (g != generation) return;
+            hostName[0] = name;
+            info.setText("Host: " + name + "\n" + baseInfo);
+        });
         status.setVisibility(View.GONE); findViewById(R.id.detailContent).setVisibility(View.VISIBLE);
         requests.removeAllViews(); join.setEnabled(false); save.setEnabled(false); follow.setEnabled(false);
         follow.setVisibility(host ? View.GONE : View.VISIBLE);
         users.isEventSaved(id).addOnSuccessListener(this, saved -> { if(g != generation) return; save.setText(saved ? "Unsave Event" : "Save Event"); save.setEnabled(true); save.setOnClickListener(v -> run(saved ? users.unsaveEvent(id) : users.saveEvent(id))); });
-        if (!host) users.isFollowingHost(event.getHostUserId()).addOnSuccessListener(this, following -> { if(g != generation) return; follow.setText(following ? "Unfollow Host" : "Follow Host"); follow.setEnabled(true); follow.setOnClickListener(v -> run(following ? users.unfollowHost(event.getHostUserId()) : users.followHost(event.getHostUserId(), "Event Host"))); });
+        if (!host) users.isFollowingHost(event.getHostUserId()).addOnSuccessListener(this, following -> { if(g != generation) return; follow.setText(following ? "Unfollow Host" : "Follow Host"); follow.setEnabled(true); follow.setOnClickListener(v -> run(following ? users.unfollowHost(event.getHostUserId()) : users.followHost(event.getHostUserId(), hostName[0]))); });
         View edit = findViewById(R.id.detailEdit);
         edit.setVisibility(host && active && event.getStartTime() != null && event.getStartTime().compareTo(Timestamp.now()) > 0 ? View.VISIBLE : View.GONE);
         edit.setOnClickListener(v -> {
@@ -95,6 +103,9 @@ public abstract class EventDetailsActivity extends AppCompatActivity {
                 if(g != generation) return;
                 for (DocumentSnapshot req : result) {
                     TextView label = new TextView(this); label.setTextColor(getColor(R.color.app_white)); label.setText("Request: " + req.getId()); requests.addView(label);
+                    PublicProfileRepository.displayName(req.getId()).addOnSuccessListener(this, name -> {
+                        if (g == generation && !"Event Host".equals(name)) label.setText("Request: " + name);
+                    });
                     Button approve = new Button(this); approve.setText("Approve"); requests.addView(approve); approve.setOnClickListener(v -> run(participation.change(id,req.getId(),"APPROVE")));
                     Button reject = new Button(this); reject.setText("Reject"); requests.addView(reject); reject.setOnClickListener(v -> run(participation.change(id,req.getId(),"REJECT")));
                 }
